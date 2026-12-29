@@ -11,6 +11,15 @@
     "find_slots.py": "4514d32fa2f54b17c64e9a102e9e85324d16a219efcaac656672011f9aff2a55",
     "manifest.json": "fff8b7606a00165da1adfd3ab36819d0aa846bf9f416205afe33886f46bd4258",
     "openapi/public.json": "e3f6fc8e920a540aaf6c51a7b0eae1c08fda5f0cbf9dcc11f27a7280eb55e309",
-    "request.json": "5ee123e4f27074a6c17625f19ccb979dc7f1a51dc1ca23eb0b4a591f22fd3d39"
+    "python/README.md": "49eb16412478688b92fad8f1adae88c0163c0cc7c732baaec04337b6904324ce",
+    "python/meafolia/__init__.py": "88bbc69e94bdea8cece9757f22ca975f1dd9fb58c7189b59f6e133e2eae6f4f9",
+    "python/meafolia/client.py": "c6fb89f1fb2b9e976bfa468fc86082b6cbf6943ec2a8df7159d319f7c2418c1d",
+    "python/pyproject.toml": "eb4ab765cc16e77c0b38ee76407f5cf0ce62107ce01d9f1abb986914a80b2a84",
+    "request.json": "5ee123e4f27074a6c17625f19ccb979dc7f1a51dc1ca23eb0b4a591f22fd3d39",
+    "typescript/README.md": "ace568070b2c3d43ba038782792f53aa1e25b4dcfe8096e5f05bcb545f15021a",
+    "typescript/package.json": "a5298dbcebe8ff92685ef9b4229c3b8250a0a0415246dcb5d44b98091218991b",
+    "typescript/src/index.d.ts": "ebe57552dc3b4cb0fb5220de85217dcb123fcf1b04849e6fa46d4b6ad3eb998c",
+    "typescript/src/index.mjs": "a771b7c47f83666a9410565b2aa333c3d473e429cbed3b081bee57360baf647b",
+    "typescript/tsconfig.json": "50798bf5d84cc325b4d89dde411e5e638f7dce881d5faca41b21cb598901467c"
   }
 }

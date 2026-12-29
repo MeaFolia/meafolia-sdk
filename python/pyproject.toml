@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meafolia"
+version = "0.1.0a4"
+description = "Zero-dependency Python SDK for MeaFolia public discovery and stateless scheduling."
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "Proprietary-Preview"}
+authors = [{name = "MeaFolia"}]
+keywords = ["meafolia", "ai", "scheduling", "openapi", "rfc9727"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://meafolia.com"
+Documentation = "https://meafolia.com/developers"
+Repository = "https://github.com/MeaFolia/meafolia-sdk"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["meafolia*"]

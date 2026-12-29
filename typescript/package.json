@@ -1,0 +1,32 @@
+{
+  "name": "@meafolia/sdk",
+  "version": "0.1.0-preview.4",
+  "private": true,
+  "description": "Zero-dependency TypeScript/ESM SDK for MeaFolia public RFC 9727 discovery and anonymous scheduling.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs"
+    }
+  },
+  "files": [
+    "src/",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/sdk.test.mjs"
+  },
+  "keywords": [
+    "meafolia",
+    "ai",
+    "scheduling",
+    "openapi",
+    "rfc9727"
+  ]
+}
