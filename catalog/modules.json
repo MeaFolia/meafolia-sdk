@@ -1,0 +1,22 @@
+{
+  "revision": 1,
+  "modules": [
+    {
+      "module": "schedule.find_slots",
+      "version": "1.0.0",
+      "tag": "scheduling",
+      "publisher": "meafolia-demo",
+      "title": "计算同日资源的首个共同空档",
+      "operation": "runPublic",
+      "effect": "none",
+      "data_class": "minute_offsets_only",
+      "fee_minor": 0,
+      "rule": {
+        "template": "meeting_buffer.v1",
+        "base": null,
+        "before_minutes": 0,
+        "after_minutes": 0
+      }
+    }
+  ]
+}

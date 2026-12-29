@@ -1,0 +1,475 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "version": "0.1.0-preview.3",
+    "title": "MeaFolia scheduling preview",
+    "description": "Offline contract only. This host is a placeholder."
+  },
+  "servers": [
+    {
+      "url": "https://api.meafolia.invalid"
+    }
+  ],
+  "paths": {
+    "/v1/public/modules": {
+      "get": {
+        "operationId": "searchPublic",
+        "summary": "查询已发布的公开模板，缺失返回空列表",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "等待秒数",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 86400
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tag",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z_]{1,32}$"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/public/runs": {
+      "post": {
+        "operationId": "runPublic",
+        "summary": "匿名执行确定版本的无状态计算",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "等待秒数",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 86400
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicRequest"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Catalog": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicModule"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "revision",
+          "modules"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_request",
+              "unauthenticated",
+              "forbidden",
+              "not_found",
+              "conflict",
+              "validation_expired",
+              "rate_limited",
+              "unavailable"
+            ]
+          },
+          "retryable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "retryable"
+        ]
+      },
+      "PublicModule": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "module": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,30}(?:\\.[a-z][a-z0-9_]{0,30}){1,4}$",
+            "maxLength": 96
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+            "maxLength": 32
+          },
+          "tag": {
+            "const": "scheduling"
+          },
+          "publisher": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "operation": {
+            "const": "runPublic"
+          },
+          "data_class": {
+            "const": "minute_offsets_only"
+          },
+          "effect": {
+            "const": "none"
+          },
+          "fee_minor": {
+            "const": 0
+          },
+          "rule": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Rule"
+              },
+              {
+                "$ref": "#/components/schemas/BuiltinRule"
+              }
+            ]
+          }
+        },
+        "required": [
+          "module",
+          "version",
+          "tag",
+          "publisher",
+          "title",
+          "operation",
+          "data_class",
+          "effect",
+          "fee_minor",
+          "rule"
+        ]
+      },
+      "BuiltinRule": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "template": {
+            "const": "meeting_buffer.v1"
+          },
+          "base": {
+            "type": "null"
+          },
+          "before_minutes": {
+            "const": 0
+          },
+          "after_minutes": {
+            "const": 0
+          }
+        },
+        "required": [
+          "template",
+          "base",
+          "before_minutes",
+          "after_minutes"
+        ],
+        "description": "平台内置的叶节点，无依赖。提交方只能使用 Rule。"
+      },
+      "PublicRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "module": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,30}(?:\\.[a-z][a-z0-9_]{0,30}){1,4}$",
+            "maxLength": 96
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+            "maxLength": 32
+          },
+          "input": {
+            "$ref": "#/components/schemas/Inputs"
+          }
+        },
+        "required": [
+          "module",
+          "version",
+          "input"
+        ]
+      },
+      "Inputs": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "windows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Window"
+            },
+            "minItems": 2,
+            "maxItems": 8
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 240
+          }
+        },
+        "required": [
+          "windows",
+          "duration_minutes"
+        ]
+      },
+      "PublicResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "module": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,30}(?:\\.[a-z][a-z0-9_]{0,30}){1,4}$",
+            "maxLength": 96
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+            "maxLength": 32
+          },
+          "slot": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Window"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "found",
+              "no_overlap"
+            ]
+          },
+          "fee_minor": {
+            "const": 0
+          }
+        },
+        "required": [
+          "module",
+          "version",
+          "slot",
+          "reason",
+          "fee_minor"
+        ],
+        "oneOf": [
+          {
+            "properties": {
+              "reason": {
+                "const": "found"
+              },
+              "slot": {
+                "$ref": "#/components/schemas/Window"
+              }
+            }
+          },
+          {
+            "properties": {
+              "reason": {
+                "const": "no_overlap"
+              },
+              "slot": {
+                "type": "null"
+              }
+            }
+          }
+        ]
+      },
+      "Rule": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "template": {
+            "const": "meeting_buffer.v1"
+          },
+          "base": {
+            "const": "schedule.find_slots@1.0.0"
+          },
+          "before_minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60
+          },
+          "after_minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60
+          }
+        },
+        "required": [
+          "template",
+          "base",
+          "before_minutes",
+          "after_minutes"
+        ]
+      },
+      "Window": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "start_minute": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1439
+          },
+          "end_minute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          }
+        },
+        "required": [
+          "start_minute",
+          "end_minute"
+        ],
+        "description": "同一 UTC 日内左闭右开，结束分钟必须大于起始分钟。无日期、时区、姓名、编号或完整日历。"
+      }
+    }
+  }
+}

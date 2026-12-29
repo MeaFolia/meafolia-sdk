@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "repository": "MeaFolia/meafolia-sdk",
+  "sha256": {
+    "README.md": "ea39135c6dfa801f14f3c5fabdd64a01c6f2c4714a5ea358d675b87000d941f8",
+    "catalog/modules.json": "0fd1304e4ae7f530cbed3cd70bc2bfda10aa0dad4c9293da838246194999f294",
+    "expected.json": "db457332ac467ed4f1e2e0cc001310020281558ecee5eeed2a6ba36459505f82",
+    "find_slots.py": "4514d32fa2f54b17c64e9a102e9e85324d16a219efcaac656672011f9aff2a55",
+    "openapi/public.json": "e3f6fc8e920a540aaf6c51a7b0eae1c08fda5f0cbf9dcc11f27a7280eb55e309",
+    "request.json": "5ee123e4f27074a6c17625f19ccb979dc7f1a51dc1ca23eb0b4a591f22fd3d39"
+  }
+}
