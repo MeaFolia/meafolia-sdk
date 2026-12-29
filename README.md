@@ -11,3 +11,7 @@ print(find_slots([{"start_minute": 540, "end_minute": 630},
 ```
 
 The OpenAPI file and catalog document a proposed public contract. The example host is deliberately non-routable. No hosted service or package registry release is implied. Supply only 2–8 time ranges on one UTC day and a duration of 1–240 minutes. Do not send names, contacts or calendar files.
+
+## Agent preview 0.1.0-preview.4
+
+Start at [AGENTS.md](AGENTS.md). Use [the manifest](manifest.json) to distinguish the SDK preview from the scheduling rule and the versioned static specification. This preview adds an independent Python [discovery client](discover.py). No running service is bundled with this SDK repository. If the operator provides a trusted test origin, follow [the HTTP guide](HTTP.md). Keep using the offline example when no origin is supplied.

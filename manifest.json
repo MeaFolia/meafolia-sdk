@@ -1,0 +1,30 @@
+{
+  "name": "meafolia-scheduling-preview",
+  "sdk_version": "0.1.0-preview.4",
+  "stage": "local_preview",
+  "api_version": "v1",
+  "contract_version": "0.1.0-preview.3",
+  "module": "schedule.find_slots",
+  "version": "1.0.0",
+  "fee_minor": 0,
+  "effect": "none",
+  "data_class": "minute_offsets_only",
+  "production_ready": false,
+  "hosted_endpoint": null,
+  "external_package": null,
+  "minimum_python": "3.8",
+  "files": {
+    "guide": "AGENTS.md",
+    "client": "discover.py",
+    "offline": "find_slots.py",
+    "openapi": "openapi/public.json",
+    "catalog": "catalog/modules.json",
+    "input": "request.json",
+    "result": "expected.json"
+  },
+  "discovery": "/.well-known/api-catalog",
+  "operations": [
+    {"method": "GET", "path": "/v1/public/modules", "operationId": "searchPublic"},
+    {"method": "POST", "path": "/v1/public/runs", "operationId": "runPublic"}
+  ]
+}
