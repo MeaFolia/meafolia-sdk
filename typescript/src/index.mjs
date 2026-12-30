@@ -27,7 +27,11 @@ function isLoopbackHost(hostname) {
   return hostname === "::1" || hostname === "[::1]" || /^127\.(?:[0-9]{1,3}\.){2}[0-9]{1,3}$/.test(hostname);
 }
 
-function normalizeOrigin(raw) {
+function isIpHost(hostname) {
+  return hostname.includes(":") || /^[0-9.]+$/.test(hostname);
+}
+
+function parseOrigin(raw) {
   if (typeof raw !== "string" || !raw) {
     throw new MeaFoliaError("invalid_origin");
   }
@@ -50,7 +54,30 @@ function normalizeOrigin(raw) {
   if (!okScheme) {
     throw new MeaFoliaError("invalid_origin");
   }
-  return u.origin;
+  return { origin: u.origin, protocol: u.protocol, hostname: u.hostname, port: u.port };
+}
+
+function trustedApiOrigin(entry, candidateRaw, explicitApi = null) {
+  let cand;
+  try {
+    cand = parseOrigin(candidateRaw);
+  } catch {
+    return null;
+  }
+  if (cand.origin === entry.origin) return cand;
+  if (explicitApi && cand.origin === explicitApi.origin) return cand;
+  if (
+    entry.protocol === "https:" &&
+    cand.protocol === "https:" &&
+    !entry.port &&
+    !cand.port &&
+    !isIpHost(entry.hostname) &&
+    !entry.hostname.endsWith(".invalid") &&
+    cand.hostname === "api." + entry.hostname
+  ) {
+    return cand;
+  }
+  return null;
 }
 
 export function validateSchedulingInput(windows, durationMinutes) {
@@ -94,8 +121,12 @@ export function findCommonSlot(windows, durationMinutes) {
 }
 
 export class MeaFoliaClient {
-  constructor(origin, { timeoutMs = 5000, fetchImpl = globalThis.fetch } = {}) {
-    this.origin = normalizeOrigin(origin);
+  constructor(origin, { apiOrigin = null, timeoutMs = 5000, fetchImpl = globalThis.fetch } = {}) {
+    this._entry = parseOrigin(origin);
+    this._explicitApi = apiOrigin ? parseOrigin(apiOrigin) : null;
+    this._api = this._explicitApi || this._entry;
+    this.origin = this._entry.origin;
+    this.apiOrigin = this._api.origin;
     this.timeoutMs = Number(timeoutMs) || 5000;
     if (typeof fetchImpl !== "function") {
       throw new MeaFoliaError("fetch_unavailable");
@@ -103,7 +134,7 @@ export class MeaFoliaClient {
     this._fetch = fetchImpl;
   }
 
-  async _requestJson(path, { body = null, media = "application/json" } = {}) {
+  async _requestJsonTarget(baseOrigin, path, { body = null, media = "application/json" } = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     const headers = { Accept: media };
@@ -111,7 +142,7 @@ export class MeaFoliaClient {
       headers["Content-Type"] = "application/json";
     }
     try {
-      const resp = await this._fetch(this.origin + path, {
+      const resp = await this._fetch(baseOrigin + path, {
         method: body === null ? "GET" : "POST",
         headers,
         body,
@@ -167,6 +198,10 @@ export class MeaFoliaClient {
     }
   }
 
+  async _requestJson(path, opts = {}) {
+    return this._requestJsonTarget(this.apiOrigin, path, opts);
+  }
+
   async listModules(tag) {
     let path = "/v1/public/modules";
     if (tag !== undefined && tag !== null && tag !== "") {
@@ -183,23 +218,33 @@ export class MeaFoliaClient {
   }
 
   async discover({ module = DEFAULT_MODULE, version = DEFAULT_VERSION } = {}) {
-    const index = await this._requestJson("/.well-known/api-catalog", {
+    const index = await this._requestJsonTarget(this.origin, "/.well-known/api-catalog", {
       media: "application/linkset+json",
     });
-    const links = Array.isArray(index.linkset)
-      ? index.linkset.filter((row) => row && row.anchor === this.origin + "/v1/public")
-      : [];
-    if (links.length !== 1) {
+    const matched = [];
+    if (Array.isArray(index.linkset)) {
+      for (const row of index.linkset) {
+        if (!row || typeof row.anchor !== "string" || !row.anchor.endsWith("/v1/public")) continue;
+        const cand = trustedApiOrigin(
+          this._entry,
+          row.anchor.slice(0, -"/v1/public".length),
+          this._explicitApi
+        );
+        if (cand) matched.push({ row, cand });
+      }
+    }
+    if (matched.length !== 1) {
       throw new MeaFoliaError("unknown_catalog");
     }
-    const desc = links[0]["service-desc"];
-    if (!Array.isArray(desc) || desc.length !== 1 || desc[0].href !== this.origin + "/openapi.json") {
+    const { row: linkRow, cand: apiTarget } = matched[0];
+    const desc = linkRow["service-desc"];
+    if (!Array.isArray(desc) || desc.length !== 1 || desc[0].href !== apiTarget.origin + "/openapi.json") {
       throw new MeaFoliaError("unknown_description");
     }
 
-    const spec = await this._requestJson("/openapi.json");
+    const spec = await this._requestJsonTarget(apiTarget.origin, "/openapi.json");
     const serverUrl = spec?.servers?.[0]?.url;
-    if (typeof serverUrl !== "string" || serverUrl.replace(/\/+$/, "") !== this.origin) {
+    if (typeof serverUrl !== "string" || serverUrl.replace(/\/+$/, "") !== apiTarget.origin) {
       throw new MeaFoliaError("unexpected_server");
     }
     const modOp = spec?.paths?.["/v1/public/modules"]?.get;
@@ -214,6 +259,9 @@ export class MeaFoliaClient {
     ) {
       throw new MeaFoliaError("changed_contract");
     }
+
+    this._api = apiTarget;
+    this.apiOrigin = apiTarget.origin;
 
     const modules = await this.listModules("scheduling");
     const found = modules.filter((m) => m && m.module === module && m.version === version);

@@ -29,6 +29,7 @@ export interface SlotResult {
 }
 
 export interface MeaFoliaClientOptions {
+  apiOrigin?: string | null;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
 }
@@ -66,6 +67,7 @@ export declare function findCommonSlot(
 
 export declare class MeaFoliaClient {
   readonly origin: string;
+  readonly apiOrigin: string;
   constructor(origin: string, options?: MeaFoliaClientOptions);
   listModules(tag?: string): Promise<PublicModuleInfo[]>;
   discover(options?: { module?: string; version?: string }): Promise<PublicModuleInfo>;

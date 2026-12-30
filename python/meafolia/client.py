@@ -3,6 +3,8 @@
 Design guarantees:
 - Zero third-party dependencies (Python 3.8+);
 - HTTPS required for remote hosts; plaintext HTTP allowed strictly for loopback testing;
+- Supports both direct API origin (https://api.meafolia.com) and trusted web-to-API
+  discovery (https://meafolia.com -> https://api.meafolia.com) while rejecting foreign hosts;
 - No cookies, no redirects, no embedded credentials, no personal data fields;
 - Validates strict anonymous minute-offset input before any network call.
 """
@@ -11,7 +13,7 @@ import http.client
 import ipaddress
 import json
 import re
-from typing import Dict, List, Optional, Sequence, Union
+from typing import Dict, List, Optional, Sequence, Tuple, Union
 from urllib.parse import urlsplit
 
 DEFAULT_MODULE = "schedule.find_slots"
@@ -148,38 +150,74 @@ def _is_loopback_host(host: str) -> bool:
         return False
 
 
+def _is_ip_host(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return False
+
+
+def _parse_origin(origin: str) -> Tuple[str, str, str, Optional[int], type]:
+    if not isinstance(origin, str) or not origin.isascii() or not all(32 < ord(c) < 127 for c in origin):
+        raise MeaFoliaError("invalid_origin")
+    u = urlsplit(origin)
+    if (
+        u.path not in ("", "/")
+        or u.query
+        or u.fragment
+        or not u.hostname
+        or u.username is not None
+        or u.password is not None
+        or u.port == 0
+        or not _HOST_RX.fullmatch(u.hostname)
+    ):
+        raise MeaFoliaError("invalid_origin")
+    expected_netloc = u.hostname + ((":" + str(u.port)) if u.port is not None else "")
+    if u.netloc != expected_netloc or origin != u.scheme + "://" + u.netloc + u.path:
+        raise MeaFoliaError("invalid_origin")
+    if not (u.scheme == "https" or (u.scheme == "http" and _is_loopback_host(u.hostname))):
+        raise MeaFoliaError("invalid_origin")
+    conn_cls = http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection
+    return origin.rstrip("/"), u.scheme, u.hostname, u.port, conn_cls
+
+
+def _trusted_api_origin(entry, candidate_origin: str, explicit_api=None):
+    try:
+        cand = _parse_origin(candidate_origin)
+    except MeaFoliaError:
+        return None
+    if cand[0] == entry[0]:
+        return cand
+    if explicit_api is not None and cand[0] == explicit_api[0]:
+        return cand
+    if (
+        entry[1] == "https"
+        and cand[1] == "https"
+        and entry[3] is None
+        and cand[3] is None
+        and not _is_ip_host(entry[2])
+        and not entry[2].endswith(".invalid")
+        and cand[2] == "api." + entry[2]
+    ):
+        return cand
+    return None
+
+
 class MeaFoliaClient:
     """HTTP client for MeaFolia public RFC 9727 discovery and anonymous scheduling."""
 
-    def __init__(self, origin: str, *, timeout: float = 5.0):
-        if not isinstance(origin, str) or not origin.isascii() or not all(32 < ord(c) < 127 for c in origin):
-            raise MeaFoliaError("invalid_origin")
-        u = urlsplit(origin)
-        if (
-            u.path not in ("", "/")
-            or u.query
-            or u.fragment
-            or not u.hostname
-            or u.username is not None
-            or u.password is not None
-            or u.port == 0
-            or not _HOST_RX.fullmatch(u.hostname)
-        ):
-            raise MeaFoliaError("invalid_origin")
-        expected_netloc = u.hostname + ((":" + str(u.port)) if u.port is not None else "")
-        if u.netloc != expected_netloc or origin != u.scheme + "://" + u.netloc + u.path:
-            raise MeaFoliaError("invalid_origin")
-        if not (u.scheme == "https" or (u.scheme == "http" and _is_loopback_host(u.hostname))):
-            raise MeaFoliaError("invalid_origin")
-
-        self.origin = origin.rstrip("/")
+    def __init__(self, origin: str, *, api_origin: Optional[str] = None, timeout: float = 5.0):
+        self._entry = _parse_origin(origin)
+        self._explicit_api = _parse_origin(api_origin) if api_origin else None
+        self._api = self._explicit_api or self._entry
+        self.origin = self._entry[0]
+        self.api_origin = self._api[0]
         self.timeout = float(timeout)
-        self._conn_cls = http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection
-        self._host = u.hostname
-        self._port = u.port
 
-    def _request_json(self, path: str, body: Optional[bytes] = None, media: str = "application/json") -> dict:
-        conn = self._conn_cls(self._host, self._port, timeout=self.timeout)
+    def _request_json_target(self, target, path: str, body: Optional[bytes] = None, media: str = "application/json") -> dict:
+        _, _, host, port, conn_cls = target
+        conn = conn_cls(host, port, timeout=self.timeout)
         headers = {"Accept": media, "Connection": "close"}
         if body is not None:
             headers["Content-Type"] = "application/json"
@@ -224,6 +262,9 @@ class MeaFoliaClient:
         finally:
             conn.close()
 
+    def _request_json(self, path: str, body: Optional[bytes] = None, media: str = "application/json") -> dict:
+        return self._request_json_target(self._api, path, body=body, media=media)
+
     def list_modules(self, tag: Optional[str] = None) -> List[PublicModuleInfo]:
         path = "/v1/public/modules"
         if tag is not None:
@@ -258,20 +299,30 @@ class MeaFoliaClient:
 
     def discover(self, *, module: str = DEFAULT_MODULE, version: str = DEFAULT_VERSION) -> PublicModuleInfo:
         """Perform full RFC 9727 discovery -> OpenAPI check -> public catalog verification."""
-        index = self._request_json("/.well-known/api-catalog", media="application/linkset+json")
+        index = self._request_json_target(self._entry, "/.well-known/api-catalog", media="application/linkset+json")
         try:
-            links = [row for row in index["linkset"] if row["anchor"] == self.origin + "/v1/public"]
-            if len(links) != 1:
+            matched = []
+            for row in index["linkset"]:
+                anchor = row["anchor"]
+                if not isinstance(anchor, str) or not anchor.endswith("/v1/public"):
+                    continue
+                cand = _trusted_api_origin(self._entry, anchor[:-len("/v1/public")], self._explicit_api)
+                if cand is not None:
+                    matched.append((row, cand))
+            if len(matched) != 1:
                 raise MeaFoliaError("unknown_catalog")
-            desc = links[0]["service-desc"]
-            if len(desc) != 1 or desc[0]["href"] != self.origin + "/openapi.json":
+            link_row, api_target = matched[0]
+            desc = link_row["service-desc"]
+            if len(desc) != 1 or desc[0]["href"] != api_target[0] + "/openapi.json":
                 raise MeaFoliaError("unknown_description")
+        except MeaFoliaError:
+            raise
         except (KeyError, IndexError, TypeError):
             raise MeaFoliaError("invalid_response") from None
 
-        spec = self._request_json("/openapi.json")
+        spec = self._request_json_target(api_target, "/openapi.json")
         try:
-            if spec["servers"][0]["url"].rstrip("/") != self.origin:
+            if spec["servers"][0]["url"].rstrip("/") != api_target[0]:
                 raise MeaFoliaError("unexpected_server")
             for p, verb, op in (
                 ("/v1/public/modules", "get", "searchPublic"),
@@ -280,8 +331,13 @@ class MeaFoliaClient:
                 entry = spec["paths"][p][verb]
                 if entry["operationId"] != op or entry["security"] != []:
                     raise MeaFoliaError("changed_contract")
+        except MeaFoliaError:
+            raise
         except (KeyError, IndexError, TypeError):
             raise MeaFoliaError("invalid_response") from None
+
+        self._api = api_target
+        self.api_origin = api_target[0]
 
         matches = [m for m in self.list_modules(tag="scheduling") if (m.module, m.version) == (module, version)]
         if len(matches) != 1:
