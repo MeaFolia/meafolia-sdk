@@ -3,7 +3,7 @@
  * and anonymous scheduling (Node.js 18+ and modern browsers).
  */
 
-export const SDK_VERSION = "0.1.0";
+export const SDK_VERSION = "0.1.1";
 export const DEFAULT_MODULE = "schedule.find_slots";
 export const DEFAULT_VERSION = "1.0.0";
 
@@ -121,17 +121,19 @@ export function findCommonSlot(windows, durationMinutes) {
 }
 
 export class MeaFoliaClient {
-  constructor(origin, { apiOrigin = null, timeoutMs = 5000, fetchImpl = globalThis.fetch } = {}) {
+  constructor(origin, { apiOrigin = null, timeoutMs = 5000, fetchImpl = undefined } = {}) {
     this._entry = parseOrigin(origin);
     this._explicitApi = apiOrigin ? parseOrigin(apiOrigin) : null;
     this._api = this._explicitApi || this._entry;
     this.origin = this._entry.origin;
     this.apiOrigin = this._api.origin;
     this.timeoutMs = Number(timeoutMs) || 5000;
-    if (typeof fetchImpl !== "function") {
+    const chosen = fetchImpl === undefined ? globalThis.fetch : fetchImpl;
+    if (typeof chosen !== "function") {
       throw new MeaFoliaError("fetch_unavailable");
     }
-    this._fetch = fetchImpl;
+    // Bind native globalThis.fetch so browsers never throw TypeError: Illegal invocation.
+    this._fetch = chosen === globalThis.fetch ? chosen.bind(globalThis) : chosen;
   }
 
   async _requestJsonTarget(baseOrigin, path, { body = null, media = "application/json" } = {}) {
@@ -141,8 +143,10 @@ export class MeaFoliaClient {
     if (body !== null) {
       headers["Content-Type"] = "application/json";
     }
+    // Invoke via local binding (not as a method on `this`) to preserve receiver semantics.
+    const fetchFn = this._fetch;
     try {
-      const resp = await this._fetch(baseOrigin + path, {
+      const resp = await fetchFn(baseOrigin + path, {
         method: body === null ? "GET" : "POST",
         headers,
         body,

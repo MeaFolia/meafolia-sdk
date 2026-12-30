@@ -5,7 +5,7 @@
       "module": "schedule.find_slots",
       "version": "1.0.0",
       "tag": "scheduling",
-      "publisher": "meafolia-demo",
+      "publisher": "meafolia",
       "title": "计算同日资源的首个共同空档",
       "operation": "runPublic",
       "effect": "none",

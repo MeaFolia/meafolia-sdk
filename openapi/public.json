@@ -1,13 +1,13 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "version": "0.1.0-preview.3",
-    "title": "MeaFolia scheduling preview",
-    "description": "Offline contract only. This host is a placeholder."
+    "version": "1.0.0",
+    "title": "MeaFolia Public Scheduling API",
+    "description": "Public anonymous scheduling API. Suggestions only; no accounts, fees, or bookings."
   },
   "servers": [
     {
-      "url": "https://api.meafolia.invalid"
+      "url": "https://api.meafolia.com"
     }
   ],
   "paths": {

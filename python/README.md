@@ -1,4 +1,4 @@
-# MeaFolia Python SDK (`meafolia` · `0.1.0`)
+# MeaFolia Python SDK (`meafolia` · `0.1.1`)
 
 Zero-dependency Python 3.8+ SDK for MeaFolia public RFC 9727 discovery and anonymous UTC scheduling (`schedule.find_slots@1.0.0`). MIT licensed.
 
@@ -37,8 +37,9 @@ res = find_common_slot(
 print(res.to_dict())
 ```
 
-## Security & privacy boundaries
+## Security, proxy & privacy boundaries
 
 - Enforces HTTPS for remote origins (no redirects, no cookies, no embedded credentials); rejects untrusted foreign hosts.
+- Supports controlled HTTPS proxy tunneling via `HTTPS_PROXY` / `https_proxy` (respecting `NO_PROXY`) or `MeaFoliaClient(..., proxy_url="http://proxy:port")`.
 - Accepts only 2–8 anonymous same-UTC-day integer minute windows (`0..1440`) and integer duration (`1..240`). Never send names, emails, calendar files, or tokens.
 - Read-only suggestions only: `fee_minor == 0`, `effect == "none"`, no bookings or invitations created.

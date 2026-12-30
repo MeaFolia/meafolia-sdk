@@ -5,6 +5,8 @@ Design guarantees:
 - HTTPS required for remote hosts; plaintext HTTP allowed strictly for loopback testing;
 - Supports both direct API origin (https://api.meafolia.com) and trusted web-to-API
   discovery (https://meafolia.com -> https://api.meafolia.com) while rejecting foreign hosts;
+- Supports controlled HTTPS proxy tunneling via HTTPS_PROXY / https_proxy (honoring NO_PROXY)
+  or explicit proxy_url without leaking credentials;
 - No cookies, no redirects, no embedded credentials, no personal data fields;
 - Validates strict anonymous minute-offset input before any network call.
 """
@@ -12,6 +14,7 @@ from dataclasses import dataclass
 import http.client
 import ipaddress
 import json
+import os
 import re
 from typing import Dict, List, Optional, Sequence, Tuple, Union
 from urllib.parse import urlsplit
@@ -204,20 +207,78 @@ def _trusted_api_origin(entry, candidate_origin: str, explicit_api=None):
     return None
 
 
+def _proxy_bypassed(host: str) -> bool:
+    if _is_loopback_host(host):
+        return True
+    raw = os.environ.get("NO_PROXY") or os.environ.get("no_proxy") or ""
+    if not raw.strip():
+        return False
+    low = host.lower()
+    for token in raw.split(","):
+        item = token.strip().lower()
+        if not item:
+            continue
+        if item == "*":
+            return True
+        if ":" in item and not item.startswith("["):
+            item = item.split(":", 1)[0]
+        if item.startswith("."):
+            if low == item[1:] or low.endswith(item):
+                return True
+        elif low == item or low.endswith("." + item):
+            return True
+    return False
+
+
+def _resolve_https_proxy(scheme: str, host: str, explicit_proxy: Optional[str] = None) -> Optional[Tuple[str, int]]:
+    if scheme != "https" or _proxy_bypassed(host):
+        return None
+    raw = explicit_proxy if explicit_proxy is not None else (os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or "")
+    raw = raw.strip()
+    if not raw:
+        return None
+    if "://" not in raw:
+        raw = "http://" + raw
+    u = urlsplit(raw)
+    if u.scheme not in ("http", "https") or not u.hostname or u.username is not None or u.password is not None:
+        raise MeaFoliaError("invalid_proxy")
+    port = u.port or (443 if u.scheme == "https" else 8080)
+    return u.hostname, port
+
+
 class MeaFoliaClient:
     """HTTP client for MeaFolia public RFC 9727 discovery and anonymous scheduling."""
 
-    def __init__(self, origin: str, *, api_origin: Optional[str] = None, timeout: float = 5.0):
+    def __init__(
+        self,
+        origin: str,
+        *,
+        api_origin: Optional[str] = None,
+        timeout: float = 5.0,
+        proxy_url: Optional[str] = None,
+        connection_factory=None,
+    ):
         self._entry = _parse_origin(origin)
         self._explicit_api = _parse_origin(api_origin) if api_origin else None
         self._api = self._explicit_api or self._entry
         self.origin = self._entry[0]
         self.api_origin = self._api[0]
         self.timeout = float(timeout)
+        self._proxy_url = proxy_url
+        self._connection_factory = connection_factory
+
+    def _open_connection(self, target):
+        _, scheme, host, port, conn_cls = target
+        factory = self._connection_factory or conn_cls
+        proxy = _resolve_https_proxy(scheme, host, self._proxy_url)
+        if proxy is not None:
+            conn = factory(proxy[0], proxy[1], timeout=self.timeout)
+            conn.set_tunnel(host, port or 443)
+            return conn
+        return factory(host, port, timeout=self.timeout)
 
     def _request_json_target(self, target, path: str, body: Optional[bytes] = None, media: str = "application/json") -> dict:
-        _, _, host, port, conn_cls = target
-        conn = conn_cls(host, port, timeout=self.timeout)
+        conn = self._open_connection(target)
         headers = {"Accept": media, "Connection": "close"}
         if body is not None:
             headers["Content-Type"] = "application/json"

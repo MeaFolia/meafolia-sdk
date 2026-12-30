@@ -1,4 +1,4 @@
-# MeaFolia SDK (`0.1.0`)
+# MeaFolia SDK (`0.1.1`)
 
 Zero-dependency clients and offline pure-compute utilities for MeaFolia's public RFC 9727 discovery and anonymous scheduling capability (`schedule.find_slots@1.0.0`).
 

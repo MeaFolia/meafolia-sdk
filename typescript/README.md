@@ -1,4 +1,4 @@
-# MeaFolia TypeScript / ESM SDK (`@meafolia/sdk` · `0.1.0`)
+# MeaFolia TypeScript / ESM SDK (`@meafolia/sdk` · `0.1.1`)
 
 Zero-dependency ESM + TypeScript SDK for Node.js 18+ and modern browsers, supporting MeaFolia public RFC 9727 discovery and anonymous UTC scheduling (`schedule.find_slots@1.0.0`). MIT licensed.
 
@@ -43,8 +43,15 @@ const res = findCommonSlot(
 //   slot: { start_minute: 570, end_minute: 600 }, reason: "found", fee_minor: 0 }
 ```
 
-## Boundaries
+## Boundaries & Browser Usage
 
+- Works in Node.js 18+ and modern browsers out of the box (binds `globalThis.fetch` safely to avoid `Illegal invocation` errors).
 - HTTPS required for remote hosts, no cookies, no redirects, rejects untrusted foreign origins.
 - Accepts only 2–8 anonymous same-UTC-day integer minute windows (`0..1440`) and integer duration (`1..240`).
 - Zero fees (`fee_minor: 0`), zero side effects (`effect: "none"`), suggestions only.
+
+## Self-contained tests
+
+```bash
+npm test
+```
