@@ -32,8 +32,10 @@ print(find_slots([{"start_minute": 540, "end_minute": 630},
 
 ## Language SDKs in this repository
 
-- **Python (`python/`)**: zero-dependency `meafolia` package (`MeaFoliaClient`, `find_common_slot`, `TimeWindow`) — see [python/README.md](python/README.md).
-- **TypeScript / ESM (`typescript/`)**: zero-dependency `@meafolia/sdk` for Node.js 18+ and browsers — see [typescript/README.md](typescript/README.md).
+- **Python (`python/`)**: `pip install meafolia` — zero-dependency `meafolia` package (`MeaFoliaClient`, `find_common_slot`, `TimeWindow`), see [python/README.md](python/README.md).
+- **TypeScript / ESM (`typescript/`)**: `npm install @meafolia/sdk` — zero-dependency `@meafolia/sdk` for Node.js 18+ and browsers, see [typescript/README.md](typescript/README.md).
+- **MCP Registry**: `com.meafolia/scheduling` (`https://api.meafolia.com/mcp`).
+- **Skills**: `npx skills add MeaFolia/skills`.
 - **Agents**: start at [AGENTS.md](AGENTS.md), [manifest.json](manifest.json), and [HTTP.md](HTTP.md).
 
 ## License

@@ -14,7 +14,63 @@
   "web_origin": "https://meafolia.com",
   "hosted_endpoint": "https://api.meafolia.com",
   "mcp_endpoint": "https://api.meafolia.com/mcp",
-  "external_package": null,
+  "external_package": {
+    "pypi": "meafolia==0.1.0",
+    "npm": "@meafolia/sdk@0.1.0",
+    "mcp_registry": "com.meafolia/scheduling@0.1.0",
+    "skills": "MeaFolia/skills"
+  },
+  "releases": [
+    {
+      "channel": "pypi",
+      "name": "meafolia",
+      "version": "0.1.0",
+      "status": "published",
+      "runtime": "python>=3.8",
+      "api_compat": "v1",
+      "url": "https://pypi.org/project/meafolia/0.1.0/",
+      "install": "pip install meafolia==0.1.0",
+      "artifact": "meafolia-0.1.0-py3-none-any.whl",
+      "sha256": "4fa7221f77802e4135508bcd1a239509aa84997abcdb36eec42e129e7399ab53",
+      "attestation": "pypi-oidc"
+    },
+    {
+      "channel": "npm",
+      "name": "@meafolia/sdk",
+      "version": "0.1.0",
+      "status": "published",
+      "runtime": "node>=18|browser",
+      "api_compat": "v1",
+      "url": "https://www.npmjs.com/package/@meafolia/sdk/v/0.1.0",
+      "install": "npm install @meafolia/sdk@0.1.0",
+      "shasum": "4d946a41a3c25abb337cd1192552a4807ea57dff",
+      "integrity": "sha512-wj23AIewEPwflMPRXrfa17JI9atebgZJxiTUbyhNiKZgTHlQCx1wpnIrMOwVxrBXJv+2mPv4SG6qIDkohyqjkQ==",
+      "attestation": "npm-oidc"
+    },
+    {
+      "channel": "mcp-registry",
+      "name": "com.meafolia/scheduling",
+      "version": "0.1.0",
+      "status": "published",
+      "runtime": "mcp-2025-11-25",
+      "api_compat": "v1",
+      "url": "https://registry.modelcontextprotocol.io/v0.1/servers/com.meafolia%2Fscheduling/versions/latest",
+      "remote_url": "https://api.meafolia.com/mcp",
+      "transport": "streamable-http",
+      "attestation": "dns-ed25519"
+    },
+    {
+      "channel": "skills",
+      "name": "MeaFolia/skills",
+      "version": "0.1.0",
+      "status": "published",
+      "runtime": "agent-skills",
+      "api_compat": "v1",
+      "url": "https://github.com/MeaFolia/skills",
+      "install": "npx skills add MeaFolia/skills",
+      "skill": "find-common-slot"
+    }
+  ],
   "minimum_python": "3.8",
   "files": {
     "guide": "AGENTS.md",

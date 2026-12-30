@@ -2,6 +2,12 @@
 
 Zero-dependency ESM + TypeScript SDK for Node.js 18+ and modern browsers, supporting MeaFolia public RFC 9727 discovery and anonymous UTC scheduling (`schedule.find_slots@1.0.0`). MIT licensed.
 
+## Installation
+
+```bash
+npm install @meafolia/sdk
+```
+
 ## Live API discovery & execution
 
 Pass either `https://meafolia.com` or `https://api.meafolia.com`:

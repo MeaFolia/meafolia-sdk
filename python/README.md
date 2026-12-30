@@ -2,6 +2,12 @@
 
 Zero-dependency Python 3.8+ SDK for MeaFolia public RFC 9727 discovery and anonymous UTC scheduling (`schedule.find_slots@1.0.0`). MIT licensed.
 
+## Installation
+
+```bash
+pip install meafolia
+```
+
 ## Live API discovery & execution
 
 Pass either `https://meafolia.com` (main domain) or `https://api.meafolia.com` (public API origin):
