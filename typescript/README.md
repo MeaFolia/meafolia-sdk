@@ -1,10 +1,27 @@
-# MeaFolia TypeScript / ESM SDK (`@meafolia/sdk` · `0.1.0-preview.4`)
+# MeaFolia TypeScript / ESM SDK (`@meafolia/sdk` · `0.1.0`)
 
-零第三方依赖，原生支持 Node.js 18+ 与现代浏览器，提供完整 `.d.ts` TypeScript 类型声明。
+Zero-dependency ESM + TypeScript SDK for Node.js 18+ and modern browsers, supporting MeaFolia public RFC 9727 discovery and anonymous UTC scheduling (`schedule.find_slots@1.0.0`). MIT licensed.
 
-> **状态说明**：`package.json` 已标记 `"private": true`，处于本地预览与集成验收阶段，尚未发布到 npm。
+## Live API discovery & execution
 
-## 离线纯计算
+Pass either `https://meafolia.com` or `https://api.meafolia.com`:
+
+```ts
+import { MeaFoliaClient } from "@meafolia/sdk";
+
+const client = new MeaFoliaClient("https://meafolia.com");
+const meta = await client.discover();
+const res = await client.findSlots(
+  [
+    { start_minute: 540, end_minute: 630 },
+    { start_minute: 570, end_minute: 660 },
+  ],
+  30
+);
+console.log(meta.module, res.slot, res.reason);
+```
+
+## Offline pure compute
 
 ```ts
 import { findCommonSlot } from "@meafolia/sdk";
@@ -20,24 +37,8 @@ const res = findCommonSlot(
 //   slot: { start_minute: 570, end_minute: 600 }, reason: "found", fee_minor: 0 }
 ```
 
-## 连接 MeaFolia 公开服务（RFC 9727 自动发现）
+## Boundaries
 
-```ts
-import { MeaFoliaClient } from "@meafolia/sdk";
-
-const client = new MeaFoliaClient("https://api.meafolia.com");
-const meta = await client.discover();
-const res = await client.findSlots(
-  [
-    { start_minute: 540, end_minute: 630 },
-    { start_minute: 570, end_minute: 660 },
-  ],
-  30
-);
-```
-
-## 运行测试
-
-```bash
-node --test sdk/typescript/tests/sdk.test.mjs
-```
+- HTTPS required for remote hosts, no cookies, no redirects, rejects untrusted foreign origins.
+- Accepts only 2–8 anonymous same-UTC-day integer minute windows (`0..1440`) and integer duration (`1..240`).
+- Zero fees (`fee_minor: 0`), zero side effects (`effect: "none"`), suggestions only.

@@ -1,17 +1,41 @@
-# MeaFolia SDK · offline preview
+# MeaFolia SDK (`0.1.0`)
 
-Find the first shared meeting time without a network request. This preview uses synthetic UTC minute offsets and never books an appointment.
+Zero-dependency clients and offline pure-compute utilities for MeaFolia's public RFC 9727 discovery and anonymous scheduling capability (`schedule.find_slots@1.0.0`).
 
-Run `python3 find_slots.py` from the repository root with Python 3.8 or later. Compare the output with `expected.json`. The two windows 09:00–10:30 and 09:30–11:00 yield 09:30–10:00 UTC. Change the duration to 61 minutes to obtain `no_overlap`.
+- **Live public site**: [https://meafolia.com](https://meafolia.com) · [Developers](https://meafolia.com/developers) · [Module docs](https://meafolia.com/modules/find-slots)
+- **Live public API**: `https://api.meafolia.com` (RFC 9727 catalog at `https://meafolia.com/.well-known/api-catalog`)
+- **Live remote MCP (Streamable HTTP)**: `https://api.meafolia.com/mcp` (`com.meafolia/scheduling`)
+- **Boundaries**: `fee_minor: 0`, `effect: "none"`, `data_class: "minute_offsets_only"`. No accounts, no API keys, no bookings, no invitations, no personal data.
+
+## Quick start (live API via RFC 9727 discovery)
+
+Using Python 3.8+ with zero third-party packages:
+
+```bash
+python3 -B discover.py https://meafolia.com --list
+python3 -B discover.py https://meafolia.com --stdin < request.json
+python3 -B discover.py https://meafolia.com --minutes 61
+```
+
+## Quick start (offline pure compute)
+
+```bash
+python3 -B find_slots.py
+```
 
 ```python
 from find_slots import find_slots
+
 print(find_slots([{"start_minute": 540, "end_minute": 630},
                   {"start_minute": 570, "end_minute": 660}], 30))
 ```
 
-The OpenAPI file and catalog document a proposed public contract. The example host is deliberately non-routable. No hosted service or package registry release is implied. Supply only 2–8 time ranges on one UTC day and a duration of 1–240 minutes. Do not send names, contacts or calendar files.
+## Language SDKs in this repository
 
-## Agent preview 0.1.0-preview.4
+- **Python (`python/`)**: zero-dependency `meafolia` package (`MeaFoliaClient`, `find_common_slot`, `TimeWindow`) — see [python/README.md](python/README.md).
+- **TypeScript / ESM (`typescript/`)**: zero-dependency `@meafolia/sdk` for Node.js 18+ and browsers — see [typescript/README.md](typescript/README.md).
+- **Agents**: start at [AGENTS.md](AGENTS.md), [manifest.json](manifest.json), and [HTTP.md](HTTP.md).
 
-Start at [AGENTS.md](AGENTS.md). Use [the manifest](manifest.json) to distinguish the SDK preview from the scheduling rule and the versioned static specification. This preview adds an independent Python [discovery client](discover.py). No running service is bundled with this SDK repository. If the operator provides a trusted test origin, follow [the HTTP guide](HTTP.md). Keep using the offline example when no origin is supplied.
+## License
+
+MIT — see [LICENSE](LICENSE).

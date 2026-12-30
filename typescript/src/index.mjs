@@ -3,7 +3,7 @@
  * and anonymous scheduling (Node.js 18+ and modern browsers).
  */
 
-export const SDK_VERSION = "0.1.0-preview.4";
+export const SDK_VERSION = "0.1.0";
 export const DEFAULT_MODULE = "schedule.find_slots";
 export const DEFAULT_VERSION = "1.0.0";
 

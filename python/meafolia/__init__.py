@@ -1,4 +1,4 @@
-"""MeaFolia Python SDK (0.1.0-preview.4) — zero-dependency public discovery and scheduling client."""
+"""MeaFolia Python SDK (0.1.0) — zero-dependency public discovery and scheduling client."""
 from .client import (
     DEFAULT_MODULE,
     DEFAULT_VERSION,
@@ -11,7 +11,7 @@ from .client import (
     validate_scheduling_input,
 )
 
-__version__ = "0.1.0-preview.4"
+__version__ = "0.1.0"
 __all__ = [
     "__version__",
     "DEFAULT_MODULE",
