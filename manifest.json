@@ -20,7 +20,7 @@
   "external_package": {
     "pypi": "meafolia==0.1.1",
     "npm": "@meafolia/sdk@0.1.1",
-    "mcp_registry": "com.meafolia/scheduling@0.1.0",
+    "mcp_registry": "com.meafolia/scheduling@0.1.1",
     "skills": "MeaFolia/skills"
   },
   "releases": [
@@ -56,7 +56,7 @@
     {
       "channel": "mcp-registry",
       "name": "com.meafolia/scheduling",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "status": "published",
       "runtime": "mcp-2025-11-25",
       "api_compat": "v1",
@@ -69,11 +69,11 @@
     {
       "channel": "skills",
       "name": "MeaFolia/skills",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "status": "published",
       "runtime": "agent-skills",
       "api_compat": "v1",
-      "url": "https://github.com/MeaFolia/skills",
+      "url": "https://github.com/MeaFolia/skills/releases/tag/v0.1.1",
       "install": "npx skills add MeaFolia/skills",
       "skill": "find-common-slot"
     }
